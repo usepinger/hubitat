@@ -14,15 +14,43 @@ Pinger for Hubitat is a Hubitat Elevation app that sends scheduled heartbeats ("
 
 ## Installation (Hubitat Package Manager)
 
-1. Open **Apps** on your hub and open **Hubitat Package Manager**. If you don't have it, install it from [Hubitat Package Manager](https://hubitatpackagemanager.hubitatcommunity.com/).
-2. Choose **Install**, then **From a URL**.
-3. Paste this manifest URL and click **Next**:
+First, open **Apps** on your hub and open **Hubitat Package Manager**. If you don't have it, install it from [Hubitat Package Manager](https://hubitatpackagemanager.hubitatcommunity.com/).
+
+There are two ways to install Pinger with HPM. They use **different URLs**, so check which one you're using:
+
+| Method | Where in HPM | URL to paste |
+| --- | --- | --- |
+| Install from a URL | **Install** → **From a URL** | `https://raw.githubusercontent.com/usepinger/hubitat/main/packageManifest.json` |
+| Add as a Custom Repository | **Package Manager Settings** → **Add a Custom Repository** | `https://raw.githubusercontent.com/usepinger/hubitat/main/repository.json` |
+
+> **Note:** Do not paste `packageManifest.json` into **Add a Custom Repository**. Custom Repositories need `repository.json`, which lists the packages. If you paste the manifest there, HPM won't show Pinger in search or **Browse by Tags**.
+
+### Option 1: Install from a URL
+
+1. In HPM, choose **Install**, then **From a URL**.
+2. Paste this package manifest URL and click **Next**:
 
    ```
    https://raw.githubusercontent.com/usepinger/hubitat/main/packageManifest.json
    ```
 
-4. Accept the license, finish the install, and let HPM open the new app to configure it. If it doesn't, go to **Apps**, click **Add User App**, and choose **Pinger**.
+3. Accept the license, finish the install, and let HPM open the new app to configure it. If it doesn't, go to **Apps**, click **Add User App**, and choose **Pinger**.
+
+### Option 2: Add as a Custom Repository
+
+Adding the repository makes `usepinger` show up in HPM search and **Browse by Tags**, and lets HPM offer updates later.
+
+1. In HPM, open **Package Manager Settings**, then choose **Add a Custom Repository**.
+2. Paste this repository URL and save it:
+
+   ```
+   https://raw.githubusercontent.com/usepinger/hubitat/main/repository.json
+   ```
+
+3. Go back to the HPM main menu, choose **Install**, then either:
+   - **Search by Keywords** and search for `ping`, `Pinger`, or `usepinger`, or
+   - **Browse by Tags** and look under **Monitoring**, **Cloud**, or **Tools & Utilities**.
+4. Select **Pinger**, accept the license, finish the install, and let HPM open the new app to configure it. If it doesn't, go to **Apps**, click **Add User App**, and choose **Pinger**.
 
 ### Manual installation
 
