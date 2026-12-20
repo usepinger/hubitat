@@ -34,6 +34,9 @@ preferences {
 def mainPage() {
     dynamicPage(name: "mainPage", title: "Pinger", install: true, uninstall: true) {
         section("Status") {
+            if (state.halted) {
+                paragraph "<b>Pinging is paused.</b> Pinger rejected this hub's Device ID (HTTP ${state.haltStatus ?: '401/403'}). Verify your Device ID, then click Done to resume pinging."
+            }
             if (state.lastPingTime) {
                 paragraph "<b>Last ping:</b> ${state.lastPingTime}"
                 paragraph "<b>Result:</b> ${state.lastPingStatus ?: 'Unknown'}"
@@ -62,12 +65,14 @@ def mainPage() {
 def installed() {
     log.info "Pinger installed"
     unschedule()
+    clearHalt()
     initialize()
 }
 
 def updated() {
     log.info "Pinger updated"
     unschedule()
+    clearHalt()
     initialize()
 }
 
@@ -88,6 +93,23 @@ def initialize() {
         // Check in right away so the server's configured interval is picked up.
         sendPing()
     }
+}
+
+private void clearHalt() {
+    if (state.halted) {
+        log.info "Pinger settings saved; resuming scheduled pings"
+    }
+    state.halted = false
+    state.haltStatus = null
+}
+
+private void haltPinging(Integer status) {
+    unschedule()
+    state.halted = true
+    state.haltStatus = status
+    state.lastPingStatus = "Halted (HTTP ${status}): Invalid or unauthorized Device ID"
+    state.lastHttpStatus = status.toString()
+    log.warn "Pinger halted after HTTP ${status}. Check your Device ID and click Done/Update to resume."
 }
 
 def logsOff() {
@@ -173,6 +195,10 @@ def appButtonHandler(String btn) {
 }
 
 def sendPing() {
+    if (state.halted == true) {
+        logDebug "Pinging is halted after HTTP ${state.haltStatus}; skipping ping until settings are saved (Done/Update)"
+        return
+    }
     // Re-arm the timer first so the schedule keeps running even if the request fails.
     Integer interval = currentInterval()
     runIn(interval, "sendPing", [overwrite: true])
@@ -215,6 +241,10 @@ def sendPing() {
 }
 
 def handlePingResponse(response, data) {
+    if (state.halted == true) {
+        logDebug "Pinging is halted; ignoring ping response"
+        return
+    }
     state.lastPingTime = utcNow()
     Integer status = null
     String errorMessage = null
@@ -233,6 +263,8 @@ def handlePingResponse(response, data) {
         state.lastPingStatus = "OK"
         logDebug "Ping succeeded (HTTP ${status})"
         applyServerInterval(response)
+    } else if (status == 401 || status == 403) {
+        haltPinging(status)
     } else {
         state.lastPingStatus = "Failed" + (errorMessage ? ": ${errorMessage}" : "")
         log.warn "Pinger: ping failed (HTTP ${state.lastHttpStatus})${errorMessage ? ': ' + errorMessage : ''}"
