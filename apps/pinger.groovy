@@ -5,17 +5,24 @@
  *
  *  Licensed under the MIT License.
  *
- *  Sends scheduled API-key heartbeats to Pinger (https://usepinger.com) so you
- *  get alerted if your Hubitat hub misses a ping window.
+ *  Sends scheduled heartbeats to Pinger (https://usepinger.com), identified by
+ *  your Device ID, so you get alerted if your Hubitat hub misses a ping window.
+ *  The ping interval is set on usepinger.com and returned by the server with
+ *  each ping response.
  */
 
 import groovy.json.JsonOutput
+
+private static final String PING_URL = "https://usepinger.com/api/v1/ping"
+private static final Integer DEFAULT_INTERVAL_SECONDS = 300
+private static final Integer MIN_INTERVAL_SECONDS = 60
+private static final Integer MAX_INTERVAL_SECONDS = 86400
 
 definition(
     name: "Pinger",
     namespace: "usepinger",
     author: "usepinger",
-    description: "Sends scheduled API-key heartbeats to Pinger (usepinger.com) so you get alerted if your Hubitat hub misses a window.",
+    description: "Sends scheduled heartbeats, identified by your Device ID, to Pinger (usepinger.com) so you get alerted if your Hubitat hub misses a window.",
     category: "Utility",
     iconUrl: "",
     iconX2Url: "",
@@ -39,20 +46,11 @@ def mainPage() {
             } else {
                 paragraph "No ping has been sent yet."
             }
-            paragraph "<b>Schedule:</b> ${state.nextScheduleSummary ?: 'Not scheduled yet (save settings with Done).'}"
+            paragraph "<b>Current interval:</b> ${intervalSummary()}"
         }
         section("Settings") {
-            input name: "pingUrl", type: "text", title: "Pinger Endpoint URL", required: true, defaultValue: "https://usepinger.com/api/v1/ping"
-            input name: "apiKey", type: "password", title: "API Key", required: true
-            input name: "pingInterval", type: "enum", title: "Ping Interval", required: true, defaultValue: "5", options: [
-                "1" : "Every 1 minute",
-                "5" : "Every 5 minutes",
-                "10": "Every 10 minutes",
-                "15": "Every 15 minutes",
-                "30": "Every 30 minutes",
-                "60": "Every 1 hour"
-            ]
-            input name: "deviceName", type: "text", title: "Hub / Monitor Label (optional)", required: false, description: "Defaults to ${location?.hub?.name ?: 'the hub name'}"
+            input name: "deviceId", type: "password", title: "Device ID", required: true
+            paragraph "Enter the Device ID for this hub from <a href='https://usepinger.com' target='_blank'>usepinger.com</a>. The ping interval is set on usepinger.com."
         }
         section("Test") {
             input name: "btnTestPing", type: "button", title: "Send Test Ping Now"
@@ -84,12 +82,17 @@ def uninstalled() {
 }
 
 def initialize() {
-    schedulePings()
+    Integer interval = currentInterval()
+    schedulePings(interval)
     if (logEnable) {
         log.info "Pinger debug logging enabled; will disable automatically in 30 minutes"
         runIn(1800, "logsOff")
     }
     state.remove("testPingRequested")
+    if (currentDeviceId()) {
+        // Check in right away so the server's configured interval is picked up.
+        sendPing()
+    }
 }
 
 def logsOff() {
@@ -97,32 +100,53 @@ def logsOff() {
     app.updateSetting("logEnable", [value: "false", type: "bool"])
 }
 
-def schedulePings() {
-    String interval = (settings.pingInterval ?: "5").toString()
-    switch (interval) {
-        case "1":
-            runEvery1Minute("sendPing")
-            break
-        case "10":
-            runEvery10Minutes("sendPing")
-            break
-        case "15":
-            runEvery15Minutes("sendPing")
-            break
-        case "30":
-            runEvery30Minutes("sendPing")
-            break
-        case "60":
-            runEvery1Hour("sendPing")
-            break
-        case "5":
-        default:
-            interval = "5"
-            runEvery5Minutes("sendPing")
-            break
+private String currentDeviceId() {
+    return settings.deviceId?.toString()?.trim() ?: null
+}
+
+private Integer clampInterval(value) {
+    Integer seconds = null
+    try {
+        if (value != null) {
+            BigDecimal n = new BigDecimal(value.toString().trim())
+            if (n > 0) seconds = n.setScale(0, java.math.RoundingMode.HALF_UP).intValue()
+        }
+    } catch (Exception ignored) {
+        seconds = null
     }
-    state.nextScheduleSummary = interval == "1" ? "Every 1 minute" : (interval == "60" ? "Every 1 hour" : "Every ${interval} minutes")
-    logDebug "Scheduled pings: ${state.nextScheduleSummary}"
+    if (seconds == null) return null
+    if (seconds < MIN_INTERVAL_SECONDS) seconds = MIN_INTERVAL_SECONDS
+    if (seconds > MAX_INTERVAL_SECONDS) seconds = MAX_INTERVAL_SECONDS
+    return seconds
+}
+
+private Integer currentInterval() {
+    return clampInterval(state.pingIntervalSeconds) ?: DEFAULT_INTERVAL_SECONDS
+}
+
+private String formatDuration(Integer seconds) {
+    if (seconds % 3600 == 0) {
+        Integer h = (seconds / 3600) as Integer
+        return h == 1 ? "1 hour" : "${h} hours"
+    }
+    if (seconds % 60 == 0) {
+        Integer m = (seconds / 60) as Integer
+        return m == 1 ? "1 minute" : "${m} minutes"
+    }
+    return "${seconds} seconds"
+}
+
+private String intervalSummary() {
+    Integer seconds = currentInterval()
+    String source = clampInterval(state.pingIntervalSeconds) ? "from Pinger" : "default until Pinger responds"
+    return "Every ${formatDuration(seconds)} (${source})"
+}
+
+def schedulePings(Integer intervalSeconds) {
+    Integer interval = clampInterval(intervalSeconds) ?: DEFAULT_INTERVAL_SECONDS
+    runIn(interval, "sendPing", [overwrite: true])
+    state.nextScheduleSummary = intervalSummary()
+    logDebug "Scheduled next ping in ${formatDuration(interval)}"
 }
 
 def appButtonHandler(String btn) {
@@ -138,36 +162,37 @@ def appButtonHandler(String btn) {
 }
 
 def sendPing() {
-    String url = (settings.pingUrl ?: "https://usepinger.com/api/v1/ping").toString().trim()
-    String key = settings.apiKey?.toString()
-    if (!key) {
+    // Re-arm the timer first so the schedule keeps running even if the request fails.
+    Integer interval = currentInterval()
+    runIn(interval, "sendPing", [overwrite: true])
+
+    String id = currentDeviceId()
+    if (!id) {
         state.lastPingTime = utcNow()
-        state.lastPingStatus = "Not sent: API key is missing"
+        state.lastPingStatus = "Not sent: Device ID is missing"
         state.lastHttpStatus = "n/a"
-        log.warn "Pinger: API key is not set; ping skipped"
+        log.warn "Pinger: Device ID is not set; ping skipped"
         return
     }
-    String device = settings.deviceName?.toString()?.trim() ?: (location?.hub?.name ?: "Hubitat")
     Map payload = [
-        apiKey         : key,
+        deviceId       : id,
         source         : "hubitat",
-        device         : device,
         hubId          : location?.hub?.id?.toString(),
         firmwareVersion: location?.hub?.firmwareVersionString,
         timestamp      : utcNow()
     ]
     Map params = [
-        uri               : url,
+        uri               : PING_URL,
         contentType       : "application/json",
         requestContentType: "application/json",
         timeout           : 15,
         headers           : [
-            "X-API-Key"    : key,
-            "Authorization": "Bearer ${key}"
+            "X-Device-Id"  : id,
+            "Authorization": "Bearer ${id}"
         ],
         body              : JsonOutput.toJson(payload)
     ]
-    logDebug "Sending ping to ${url} as '${device}'"
+    logDebug "Sending ping to ${PING_URL}"
     try {
         asynchttpPost("handlePingResponse", params)
     } catch (Exception e) {
@@ -196,9 +221,30 @@ def handlePingResponse(response, data) {
     if (status != null && status >= 200 && status < 300) {
         state.lastPingStatus = "OK"
         logDebug "Ping succeeded (HTTP ${status})"
+        applyServerInterval(response)
     } else {
         state.lastPingStatus = "Failed" + (errorMessage ? ": ${errorMessage}" : "")
         log.warn "Pinger: ping failed (HTTP ${state.lastHttpStatus})${errorMessage ? ': ' + errorMessage : ''}"
+    }
+    state.nextScheduleSummary = intervalSummary()
+}
+
+private void applyServerInterval(response) {
+    def json = null
+    try {
+        json = response.getJson()
+    } catch (Exception e) {
+        logDebug "Could not parse ping response as JSON: ${e.message}"
+        return
+    }
+    if (!(json instanceof Map)) return
+    Integer newInterval = clampInterval(json.pingIntervalSeconds)
+    if (newInterval == null) return
+    Integer previous = clampInterval(state.pingIntervalSeconds)
+    state.pingIntervalSeconds = newInterval
+    if (previous != newInterval) {
+        logDebug "Ping interval from Pinger: ${formatDuration(newInterval)}"
+        runIn(newInterval, "sendPing", [overwrite: true])
     }
 }
 

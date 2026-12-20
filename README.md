@@ -1,15 +1,16 @@
 # Pinger for Hubitat
 
-Pinger for Hubitat is a Hubitat Elevation app that sends scheduled heartbeats ("pings") to [Pinger](https://usepinger.com). Each ping carries your Pinger API key. If your hub stops checking in for longer than its expected window, Pinger alerts you, so a hub that is powered off, frozen, or cut off from the internet doesn't go unnoticed.
+Pinger for Hubitat is a Hubitat Elevation app that sends scheduled heartbeats ("pings") to [Pinger](https://usepinger.com). Each ping identifies your hub with its Device ID. If your hub stops checking in for longer than its expected window, Pinger alerts you, so a hub that is powered off, frozen, or cut off from the internet doesn't go unnoticed.
 
 ## Features
 
-- Scheduled pings every 1, 5, 10, 15, or 30 minutes, or every hour (default: every 5 minutes)
-- API key sent in the `X-API-Key` and `Authorization: Bearer` headers and in the JSON body
+- Only one setting: your Device ID
+- Built-in Pinger endpoint (`https://usepinger.com/api/v1/ping`); nothing to configure
+- Ping interval set on usepinger.com: the server returns `pingIntervalSeconds` with each ping response, and the hub reschedules itself automatically (default: every 5 minutes until the first response)
+- Device ID sent in the `X-Device-Id` and `Authorization: Bearer` headers and in the JSON body
 - Non-blocking `asynchttpPost` requests, so the hub isn't held up waiting on the network
 - Status on the app page: last ping time (UTC), result, HTTP status, and current schedule
 - **Send Test Ping Now** button to check your settings right away
-- Optional hub/monitor label (defaults to the hub name)
 - Debug logging that turns itself off after 30 minutes
 
 ## Installation (Hubitat Package Manager)
@@ -61,28 +62,42 @@ Adding the repository makes `usepinger` show up in HPM search and **Browse by Ta
 
 | Setting | Description |
 | --- | --- |
-| **Pinger Endpoint URL** | Where pings are sent. Defaults to `https://usepinger.com/api/v1/ping`. |
-| **API Key** | Your Pinger API key (required). The field is masked. |
-| **Ping Interval** | How often to send a ping: 1, 5, 10, 15, or 30 minutes, or 1 hour. |
-| **Hub / Monitor Label (optional)** | Name sent as `device`. Defaults to the hub name. |
+| **Device ID** | The Device ID for this hub from usepinger.com (required). The field is masked. |
 | **Enable debug logging** | Writes debug messages to the logs and turns itself off after 30 minutes. |
 
-After entering your settings, click **Send Test Ping Now**, then reopen the app page to check **Status**. Click **Done** to save and start the schedule.
+The ping interval is not set in the app. Change it for this hub on [usepinger.com](https://usepinger.com); the new interval takes effect on the hub's next successful ping.
+
+After entering your Device ID, click **Send Test Ping Now**, then reopen the app page to check **Status**. Click **Done** to save: the app sends a ping right away and starts the schedule.
+
+**Status** shows the last ping time (UTC), result, HTTP status, and the current interval, for example "Every 5 minutes (from Pinger)" or "Every 5 minutes (default until Pinger responds)".
 
 ## Payload
 
-Each ping is an HTTP `POST` with `Content-Type: application/json` and this body:
+Each ping is an HTTP `POST` to `https://usepinger.com/api/v1/ping` with `Content-Type: application/json`, the headers `X-Device-Id: <your Device ID>` and `Authorization: Bearer <your Device ID>`, and this body:
 
 ```json
 {
-  "apiKey": "<your API key>",
+  "deviceId": "<your Device ID>",
   "source": "hubitat",
-  "device": "Hubitat C-8",
   "hubId": "123",
   "firmwareVersion": "2.x.x.xxx",
   "timestamp": "2026-12-20T19:51:00Z"
 }
 ```
+
+A successful response is JSON that includes the ping interval in seconds:
+
+```json
+{
+  "pingIntervalSeconds": 300
+}
+```
+
+The app keeps the interval between 60 seconds and 86400 seconds (24 hours). If the response has no valid `pingIntervalSeconds`, the app keeps its current interval.
+
+## Upgrading from 0.1.x
+
+Version 0.2.0 removes the Endpoint URL, Ping Interval, and Hub / Monitor Label settings and renames the old credential field to **Device ID**. After updating, open the Pinger app, enter your Device ID, and click **Done**.
 
 ## License
 
