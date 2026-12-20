@@ -44,7 +44,7 @@ def mainPage() {
             paragraph "<b>Current interval:</b> ${intervalSummary()}"
         }
         section("Settings") {
-            input name: "deviceId", type: "password", title: "Device ID", required: true
+            input name: "deviceId", type: "text", title: "Device ID", required: true
             paragraph "Enter the Device ID for this hub from <a href='https://usepinger.com' target='_blank'>usepinger.com</a>. The ping interval is set on usepinger.com."
         }
         section("Test") {
