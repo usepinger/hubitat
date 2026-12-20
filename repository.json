@@ -1,0 +1,18 @@
+{
+  "author": "Mark Allan",
+  "gitHubUrl": "https://github.com/usepinger/hubitat",
+  "packages": [
+    {
+      "id": "075a8efd-1fa4-43f4-badd-d3ee0e2d14f8",
+      "name": "Pinger",
+      "category": "Utility",
+      "tags": [
+        "Monitoring",
+        "Cloud",
+        "Tools & Utilities"
+      ],
+      "location": "https://raw.githubusercontent.com/usepinger/hubitat/main/packageManifest.json",
+      "description": "Sends scheduled API-key heartbeats to Pinger (usepinger.com) so you get alerted if your Hubitat hub goes offline."
+    }
+  ]
+}
