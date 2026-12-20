@@ -42,7 +42,7 @@ def mainPage() {
             paragraph "<b>Schedule:</b> ${state.nextScheduleSummary ?: 'Not scheduled yet (save settings with Done).'}"
         }
         section("Settings") {
-            input name: "pingUrl", type: "text", title: "Pinger Endpoint URL", required: true, defaultValue: "https://usepinger.com/api/ping"
+            input name: "pingUrl", type: "text", title: "Pinger Endpoint URL", required: true, defaultValue: "https://usepinger.com/api/v1/ping"
             input name: "apiKey", type: "password", title: "API Key", required: true
             input name: "pingInterval", type: "enum", title: "Ping Interval", required: true, defaultValue: "5", options: [
                 "1" : "Every 1 minute",
@@ -138,7 +138,7 @@ def appButtonHandler(String btn) {
 }
 
 def sendPing() {
-    String url = (settings.pingUrl ?: "https://usepinger.com/api/ping").toString().trim()
+    String url = (settings.pingUrl ?: "https://usepinger.com/api/v1/ping").toString().trim()
     String key = settings.apiKey?.toString()
     if (!key) {
         state.lastPingTime = utcNow()

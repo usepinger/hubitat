@@ -33,7 +33,7 @@ Pinger for Hubitat is a Hubitat Elevation app that sends scheduled heartbeats ("
 
 | Setting | Description |
 | --- | --- |
-| **Pinger Endpoint URL** | Where pings are sent. Defaults to `https://usepinger.com/api/ping`. |
+| **Pinger Endpoint URL** | Where pings are sent. Defaults to `https://usepinger.com/api/v1/ping`. |
 | **API Key** | Your Pinger API key (required). The field is masked. |
 | **Ping Interval** | How often to send a ping: 1, 5, 10, 15, or 30 minutes, or 1 hour. |
 | **Hub / Monitor Label (optional)** | Name sent as `device`. Defaults to the hub name. |
