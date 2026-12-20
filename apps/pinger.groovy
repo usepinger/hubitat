@@ -53,7 +53,7 @@ def mainPage() {
         section("Test") {
             input name: "btnTestPing", type: "button", title: "Send Test Ping Now"
             if (state.testPingRequested) {
-                paragraph "Test ping sent. Close and reopen this page to see the latest status."
+                paragraph "Test ping sent. Refresh this page to see the latest status."
             }
         }
         section("Logging") {
