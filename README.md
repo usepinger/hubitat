@@ -58,4 +58,4 @@ Each ping is an HTTP `POST` with `Content-Type: application/json` and this body:
 
 ## License
 
-[MIT](LICENSE) © 2026 Mark Allan / Pinger
+[MIT](LICENSE) © 2026 usepinger

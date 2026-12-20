@@ -1,5 +1,5 @@
 {
-  "author": "Mark Allan",
+  "author": "usepinger",
   "gitHubUrl": "https://github.com/usepinger/hubitat",
   "packages": [
     {
@@ -12,7 +12,7 @@
         "Tools & Utilities"
       ],
       "location": "https://raw.githubusercontent.com/usepinger/hubitat/main/packageManifest.json",
-      "description": "Sends scheduled API-key heartbeats to Pinger (usepinger.com) so you get alerted if your Hubitat hub goes offline."
+      "description": "Sends a scheduled API-key ping to Pinger (usepinger.com) so you get alerted if your Hubitat hub goes offline."
     }
   ]
 }

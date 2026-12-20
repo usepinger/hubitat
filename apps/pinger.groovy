@@ -1,7 +1,7 @@
 /**
  *  Pinger
  *
- *  Copyright 2026 Mark Allan / Pinger
+ *  Copyright 2026 usepinger
  *
  *  Licensed under the MIT License.
  *
@@ -14,7 +14,7 @@ import groovy.json.JsonOutput
 definition(
     name: "Pinger",
     namespace: "usepinger",
-    author: "Mark Allan",
+    author: "usepinger",
     description: "Sends scheduled API-key heartbeats to Pinger (usepinger.com) so you get alerted if your Hubitat hub misses a window.",
     category: "Utility",
     iconUrl: "",
