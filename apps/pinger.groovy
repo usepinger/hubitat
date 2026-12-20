@@ -52,8 +52,8 @@ def mainPage() {
         }
         section("Test") {
             input name: "btnTestPing", type: "button", title: "Send Test Ping Now"
-            if (state.testPingRequested) {
-                paragraph "Test ping sent. Close and reopen this page to see the latest status."
+            if (state.testPingMessage) {
+                paragraph state.testPingMessage
             }
         }
         section("Logging") {
@@ -89,6 +89,7 @@ def initialize() {
         runIn(1800, "logsOff")
     }
     state.remove("testPingRequested")
+    state.remove("testPingMessage")
     if (currentDeviceId()) {
         // Check in right away so the server's configured interval is picked up.
         sendPing()
@@ -186,11 +187,130 @@ def appButtonHandler(String btn) {
     switch (btn) {
         case "btnTestPing":
             logDebug "Test ping requested"
-            state.testPingRequested = true
-            sendPing()
+            sendTestPingSync()
             break
         default:
             logDebug "Unhandled button: ${btn}"
+    }
+}
+
+// Manual "Send Test Ping Now" only. Unlike scheduled pings, this waits for the
+// response so the page shows the result as soon as it re-renders. It does not
+// touch the schedule, and while pinging is halted it sends nothing: scheduled
+// pings resume only when settings are saved (Done/Update).
+def sendTestPingSync() {
+    if (state.halted == true) {
+        state.testPingMessage = "Test ping not sent: pinging is paused after HTTP ${state.haltStatus ?: '401/403'}. Verify your Device ID, then click Done to resume pinging."
+        logDebug "Test ping skipped because pinging is halted"
+        return
+    }
+    String id = currentDeviceId()
+    if (!id) {
+        state.lastPingTime = utcNow()
+        state.lastPingStatus = "Not sent: Device ID is missing"
+        state.lastHttpStatus = "n/a"
+        state.testPingMessage = "Test ping not sent: Device ID is missing."
+        log.warn "Pinger: Device ID is not set; test ping skipped"
+        return
+    }
+    Map payload = [
+        deviceId       : id,
+        source         : "hubitat",
+        hubId          : location?.hub?.id?.toString(),
+        firmwareVersion: location?.hub?.firmwareVersionString,
+        timestamp      : utcNow()
+    ]
+    Map params = [
+        uri               : pingUrl(),
+        contentType       : "application/json",
+        requestContentType: "application/json",
+        timeout           : 15,
+        headers           : [
+            "X-Device-Id"  : id,
+            "Authorization": "Bearer ${id}"
+        ],
+        body              : JsonOutput.toJson(payload)
+    ]
+    logDebug "Sending test ping to ${pingUrl()}"
+    try {
+        httpPost(params) { resp ->
+            Integer status = null
+            try {
+                status = resp?.status as Integer
+            } catch (Exception ignored) {
+                status = null
+            }
+            def data = null
+            try {
+                data = resp?.data
+            } catch (Exception ignored) {
+                data = null
+            }
+            recordTestPingResult(status, data, null)
+        }
+    } catch (Exception e) {
+        // Hubitat's httpPost throws on non-2xx responses; read the status off the exception.
+        Integer status = null
+        def data = null
+        try {
+            if (e.hasProperty('statusCode') && e.statusCode != null) {
+                status = e.statusCode as Integer
+            }
+            if (e.hasProperty('response') && e.response != null) {
+                if (status == null && e.response.hasProperty('status')) {
+                    status = e.response.status as Integer
+                }
+                data = e.response.data
+            }
+        } catch (Exception ignored) {
+            // Keep whatever status was read.
+        }
+        recordTestPingResult(status, data, e.message)
+    }
+}
+
+private void recordTestPingResult(Integer status, data, String errorMessage) {
+    state.lastPingTime = utcNow()
+    state.lastHttpStatus = status != null ? status.toString() : "n/a"
+    if (status != null && status >= 200 && status < 300) {
+        state.lastPingStatus = "OK"
+        state.testPingMessage = "Test ping succeeded (HTTP ${status})."
+        logDebug "Test ping succeeded (HTTP ${status})"
+        applyServerIntervalData(data)
+    } else if (status == 401 || status == 403) {
+        haltPinging(status)
+        state.testPingMessage = "Test ping failed (HTTP ${status}): invalid or unauthorized Device ID. Scheduled pings are paused."
+    } else if (status != null) {
+        state.lastPingStatus = "Failed (HTTP ${status})"
+        state.testPingMessage = "Test ping failed (HTTP ${status})."
+        log.warn "Pinger: test ping failed (HTTP ${status})"
+    } else {
+        state.lastPingStatus = "Request error: ${errorMessage ?: 'no response'}"
+        state.testPingMessage = "Test ping failed: ${errorMessage ?: 'no response from Pinger'}."
+        log.error "Pinger: test ping failed: ${errorMessage}"
+    }
+}
+
+private void applyServerIntervalData(data) {
+    def json = data
+    try {
+        if (json instanceof String) {
+            json = new groovy.json.JsonSlurper().parseText(json)
+        }
+    } catch (Exception e) {
+        logDebug "Could not parse test ping response as JSON: ${e.message}"
+        return
+    }
+    if (!(json instanceof Map)) return
+    Integer newInterval = clampInterval(json.pingIntervalSeconds)
+    if (newInterval == null) return
+    Integer previous = clampInterval(state.pingIntervalSeconds)
+    state.pingIntervalSeconds = newInterval
+    if (previous != newInterval) {
+        logDebug "Ping interval from Pinger: ${formatDuration(newInterval)}"
+        if (state.halted != true) {
+            runIn(newInterval, "sendPing", [overwrite: true])
+        }
     }
 }
 
