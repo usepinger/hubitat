@@ -13,11 +13,6 @@
 
 import groovy.json.JsonOutput
 
-private static final String PING_URL = "https://usepinger.com/api/v1/ping"
-private static final Integer DEFAULT_INTERVAL_SECONDS = 300
-private static final Integer MIN_INTERVAL_SECONDS = 60
-private static final Integer MAX_INTERVAL_SECONDS = 86400
-
 definition(
     name: "Pinger",
     namespace: "usepinger",
@@ -100,6 +95,22 @@ def logsOff() {
     app.updateSetting("logEnable", [value: "false", type: "bool"])
 }
 
+private String pingUrl() {
+    return "https://usepinger.com/api/v1/ping"
+}
+
+private Integer defaultIntervalSeconds() {
+    return 300
+}
+
+private Integer minIntervalSeconds() {
+    return 60
+}
+
+private Integer maxIntervalSeconds() {
+    return 86400
+}
+
 private String currentDeviceId() {
     return settings.deviceId?.toString()?.trim() ?: null
 }
@@ -109,19 +120,19 @@ private Integer clampInterval(value) {
     try {
         if (value != null) {
             BigDecimal n = new BigDecimal(value.toString().trim())
-            if (n > 0) seconds = n.setScale(0, java.math.RoundingMode.HALF_UP).intValue()
+            if (n > 0) seconds = Math.round(n.doubleValue()) as Integer
         }
     } catch (Exception ignored) {
         seconds = null
     }
     if (seconds == null) return null
-    if (seconds < MIN_INTERVAL_SECONDS) seconds = MIN_INTERVAL_SECONDS
-    if (seconds > MAX_INTERVAL_SECONDS) seconds = MAX_INTERVAL_SECONDS
+    if (seconds < minIntervalSeconds()) seconds = minIntervalSeconds()
+    if (seconds > maxIntervalSeconds()) seconds = maxIntervalSeconds()
     return seconds
 }
 
 private Integer currentInterval() {
-    return clampInterval(state.pingIntervalSeconds) ?: DEFAULT_INTERVAL_SECONDS
+    return clampInterval(state.pingIntervalSeconds) ?: defaultIntervalSeconds()
 }
 
 private String formatDuration(Integer seconds) {
@@ -143,7 +154,7 @@ private String intervalSummary() {
 }
 
 def schedulePings(Integer intervalSeconds) {
-    Integer interval = clampInterval(intervalSeconds) ?: DEFAULT_INTERVAL_SECONDS
+    Integer interval = clampInterval(intervalSeconds) ?: defaultIntervalSeconds()
     runIn(interval, "sendPing", [overwrite: true])
     state.nextScheduleSummary = intervalSummary()
     logDebug "Scheduled next ping in ${formatDuration(interval)}"
@@ -182,7 +193,7 @@ def sendPing() {
         timestamp      : utcNow()
     ]
     Map params = [
-        uri               : PING_URL,
+        uri               : pingUrl(),
         contentType       : "application/json",
         requestContentType: "application/json",
         timeout           : 15,
@@ -192,7 +203,7 @@ def sendPing() {
         ],
         body              : JsonOutput.toJson(payload)
     ]
-    logDebug "Sending ping to ${PING_URL}"
+    logDebug "Sending ping to ${pingUrl()}"
     try {
         asynchttpPost("handlePingResponse", params)
     } catch (Exception e) {

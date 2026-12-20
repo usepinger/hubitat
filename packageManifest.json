@@ -1,12 +1,12 @@
 {
   "packageName": "Pinger",
   "author": "usepinger",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "minimumHEVersion": "2.3.0",
   "dateReleased": "2026-12-20",
   "documentationLink": "https://github.com/usepinger/hubitat#readme",
   "licenseFile": "https://raw.githubusercontent.com/usepinger/hubitat/main/LICENSE",
-  "releaseNotes": "Minimal configuration: the only setting is your Device ID. The Pinger endpoint is now built in, and the ping interval is set on usepinger.com and delivered by the server with each ping response.",
+  "releaseNotes": "Fixes a Hubitat Groovy compiler compatibility error that prevented version 0.2.0 from installing or upgrading. No configuration changes; your Device ID and settings are unchanged.",
   "apps": [
     {
       "id": "3bdbaeee-8422-4bee-9b80-5046aff5d607",
