@@ -5,7 +5,7 @@ Pinger for Hubitat is a Hubitat Elevation app that sends scheduled heartbeats ("
 ## Features
 
 - Only one setting: your Device ID
-- Built-in Pinger endpoint (`https://usepinger.com/api/v1/ping`); nothing to configure
+- Built-in Pinger endpoint (`https://api.usepinger.com/v1/ping`); nothing to configure
 - Ping interval set on usepinger.com: the server returns `pingIntervalSeconds` with each ping response, and the hub reschedules itself automatically (default: every 5 minutes until the first response)
 - Device ID sent in the `X-Device-Id` and `Authorization: Bearer` headers and in the JSON body
 - Non-blocking `asynchttpPost` requests, so the hub isn't held up waiting on the network
@@ -62,7 +62,7 @@ Adding the repository makes `usepinger` show up in HPM search and **Browse by Ta
 
 | Setting | Description |
 | --- | --- |
-| **Device ID** | The Device ID for this hub from usepinger.com (required). The field is masked. |
+| **Device ID** | The Device ID for this hub from usepinger.com (required). The field is plain text. |
 | **Enable debug logging** | Writes debug messages to the logs and turns itself off after 30 minutes. |
 
 The ping interval is not set in the app. Change it for this hub on [usepinger.com](https://usepinger.com); the new interval takes effect on the hub's next successful ping.
@@ -73,7 +73,7 @@ After entering your Device ID, click **Send Test Ping Now**, then reopen the app
 
 ## Payload
 
-Each ping is an HTTP `POST` to `https://usepinger.com/api/v1/ping` with `Content-Type: application/json`, the headers `X-Device-Id: <your Device ID>` and `Authorization: Bearer <your Device ID>`, and this body:
+Each ping is an HTTP `POST` to `https://api.usepinger.com/v1/ping` with `Content-Type: application/json`, the headers `X-Device-Id: <your Device ID>` and `Authorization: Bearer <your Device ID>`, and this body:
 
 ```json
 {

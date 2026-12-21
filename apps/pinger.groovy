@@ -119,7 +119,7 @@ def logsOff() {
 }
 
 private String pingUrl() {
-    return "https://usepinger.com/api/v1/ping"
+    return "https://api.usepinger.com/v1/ping"
 }
 
 private Integer defaultIntervalSeconds() {
