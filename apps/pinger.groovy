@@ -1,6 +1,9 @@
 /**
  *  Pinger
  *
+ *  Version: 0.2.7
+ *  Source:  https://github.com/usepinger/hubitat/blob/main/apps/pinger.groovy
+ *
  *  Copyright 2026 usepinger
  *
  *  Licensed under the MIT License.
@@ -59,7 +62,21 @@ def mainPage() {
         section("Logging") {
             input name: "logEnable", type: "bool", title: "Enable debug logging (auto-disables after 30 min)", defaultValue: false
         }
+        section("About") {
+            paragraph "Pinger version ${appVersion()} · <a href='${sourceUrl()}' target='_blank' rel='noopener noreferrer'>View source on GitHub</a>"
+        }
     }
+}
+
+// Keep in sync with the "Version:" line in the header comment and with
+// "version" in packageManifest.json.
+private String appVersion() {
+    return "0.2.7"
+}
+
+// Keep in sync with the "Source:" line in the header comment.
+private String sourceUrl() {
+    return "https://github.com/usepinger/hubitat/blob/main/apps/pinger.groovy"
 }
 
 def installed() {
