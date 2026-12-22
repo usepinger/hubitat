@@ -1,11 +1,11 @@
 # Pinger for Hubitat
 
-Pinger for Hubitat is a Hubitat Elevation app that sends scheduled heartbeats ("pings") to [Pinger](https://usepinger.com). Each ping identifies your hub with its Device ID. If your hub stops checking in for longer than its expected window, Pinger alerts you, so a hub that is powered off, frozen, or cut off from the internet doesn't go unnoticed.
+Pinger for Hubitat is a Hubitat Elevation app that sends scheduled heartbeats ("pings") to [Pinger](https://usepinger.com). Each ping identifies your hub with its Device ID. If your hub stops checking in for longer than its expected window, Pinger sends you a notification, so a hub that is powered off, frozen, or cut off from the internet doesn't go unnoticed.
 
 ## Features
 
 - Only one setting: your Device ID
-- Built-in Pinger endpoint (`https://api.usepinger.com/v1/ping`); nothing to configure
+- Built-in Pinger endpoint (`https://ping.usepinger.com/v1/ping`); nothing to configure
 - Ping interval set on usepinger.com: the server returns `pingIntervalSeconds` with each ping response, and the hub reschedules itself automatically (default: every 5 minutes until the first response)
 - Device ID sent in the `X-Device-Id` and `Authorization: Bearer` headers and in the JSON body
 - Non-blocking `asynchttpPost` requests, so the hub isn't held up waiting on the network
@@ -73,7 +73,7 @@ After entering your Device ID, click **Send Test Ping Now**, then reopen the app
 
 ## Payload
 
-Each ping is an HTTP `POST` to `https://api.usepinger.com/v1/ping` with `Content-Type: application/json`, the headers `X-Device-Id: <your Device ID>` and `Authorization: Bearer <your Device ID>`, and this body:
+Each ping is an HTTP `POST` to `https://ping.usepinger.com/v1/ping` with `Content-Type: application/json`, the headers `X-Device-Id: <your Device ID>` and `Authorization: Bearer <your Device ID>`, and this body:
 
 ```json
 {

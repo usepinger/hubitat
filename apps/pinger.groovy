@@ -6,7 +6,7 @@
  *  Licensed under the MIT License.
  *
  *  Sends scheduled heartbeats to Pinger (https://usepinger.com), identified by
- *  your Device ID, so you get alerted if your Hubitat hub misses a ping window.
+ *  your Device ID, so you get a notification if your Hubitat hub misses a ping window.
  *  The ping interval is set on usepinger.com and returned by the server with
  *  each ping response.
  */
@@ -17,7 +17,7 @@ definition(
     name: "Pinger",
     namespace: "usepinger",
     author: "usepinger",
-    description: "Sends scheduled heartbeats, identified by your Device ID, to Pinger (usepinger.com) so you get alerted if your Hubitat hub misses a window.",
+    description: "Sends scheduled heartbeats, identified by your Device ID, to Pinger (usepinger.com) so you get a notification if your Hubitat hub misses a window.",
     category: "Utility",
     iconUrl: "",
     iconX2Url: "",
@@ -119,7 +119,7 @@ def logsOff() {
 }
 
 private String pingUrl() {
-    return "https://api.usepinger.com/v1/ping"
+    return "https://ping.usepinger.com/v1/ping"
 }
 
 private Integer defaultIntervalSeconds() {
